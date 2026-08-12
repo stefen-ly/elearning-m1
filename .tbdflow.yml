@@ -1,10 +1,13 @@
 main_branch_name: main
 release_url_template: https://github.com/owner/repository/releases/tag/{{version}}
-stale_branch_threshold_days: 1
+stale_branch_threshold_days: 2
 log_display_count: 15
 monorepo:
-  enabled: false
-  project_dirs: []
+  enabled: true
+  project_dirs:
+  - e-learning-app
+  - e-learning-service
+  - gateway-bff
 issue_handling:
   strategy: branch-name
 review:

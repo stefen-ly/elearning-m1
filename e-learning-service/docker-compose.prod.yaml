@@ -1,0 +1,70 @@
+networks:
+  m1-net:
+
+volumes:
+  postgres-m1-vol:
+
+services:
+  postgres-m1:
+    image: postgres:18.4
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres-m1-vol:/var/lib/postgresql/18/docker
+      - ./init-scripts:/docker-entrypoint-initdb.d:ro
+    networks:
+      - m1-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d elearning_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  keycloak-m1:
+    image: quay.io/keycloak/keycloak:26.6.4
+    command: start
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres-m1:5432/keycloak_db
+      KC_DB_USERNAME: ${POSTGRES_USER}
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD}
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      KC_HOSTNAME: ${KEYCLOAK_PUBLIC_URL}
+      KC_HTTP_ENABLED: true
+      KC_PROXY_HEADERS: xforwarded
+      KC_HEALTH_ENABLED: true
+    ports:
+      - "${KEYCLOAK_PORT:-8889}:8080"
+    networks:
+      - m1-net
+    depends_on:
+      postgres-m1:
+        condition: service_healthy
+    restart: unless-stopped
+
+  elearning-api:
+    image: ghcr.io/${GITHUB_OWNER}/elearning-api:${ELEARNING_API_VERSION:-latest}
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SERVER_PORT: 8282
+      DB_URL: jdbc:postgresql://postgres-m1:5432/elearning_db
+      DB_USERNAME: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      KEYCLOAK_ISSUER_URI: ${KEYCLOAK_PUBLIC_URL}/realms/rentiq-app
+      KEYCLOAK_JWK_SET_URI: http://keycloak-m1:8080/realms/rentiq-app/protocol/openid-connect/certs
+      KEYCLOAK_SERVER_URL: http://keycloak-m1:8080
+      KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID}
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET}
+    ports:
+      - "8282:8282"
+    networks:
+      - m1-net
+    depends_on:
+      postgres-m1:
+        condition: service_healthy
+      keycloak-m1:
+        condition: service_started
+    restart: unless-stopped

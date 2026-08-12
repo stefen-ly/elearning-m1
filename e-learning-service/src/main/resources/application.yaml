@@ -1,0 +1,50 @@
+spring:
+  application:
+    name: e-learning
+  config:
+    import:
+      - optional:file:./.env[.properties]
+      - optional:file:./e-learning-service/.env[.properties]
+  jpa:
+    hibernate:
+      ddl-auto: update
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:8191/elearning_db}
+    driver-class-name: org.postgresql.Driver
+    username: ${DB_USERNAME:${POSTGRES_USER:m1usr}}
+    password: ${DB_PASSWORD:${POSTGRES_PASSWORD:}}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8889/realms/rentiq-app}
+server:
+  port: ${SERVER_PORT:8282}
+
+keycloak:
+  server-url: ${KEYCLOAK_SERVER_URL:http://localhost:8889}
+  client-id: ${KEYCLOAK_CLIENT_ID:rentiq-client}
+  client-secret: ${KEYCLOAK_CLIENT_SECRET:}
+  target-realm: ${KEYCLOAK_TARGET_REALM:rentiq-app}
+  ream: master
+
+---
+spring:
+  config:
+    activate:
+      on-profile:
+        - docker
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://postgres-m1:5432/elearning_db}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Validate the public issuer while loading keys over the Docker network.
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8889/realms/rentiq-app}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://keycloak-m1:8080/realms/rentiq-app/protocol/openid-connect/certs}
+server:
+  port: ${SERVER_PORT:8282}
+
+keycloak:
+  server-url: ${KEYCLOAK_SERVER_URL:http://keycloak-m1:8080}

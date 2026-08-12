@@ -1,0 +1,40 @@
+spring:
+  security:
+    oauth2:
+      client:
+        provider:
+          keycloak:
+            authorization-uri: ${KEYCLOAK_BASE_URL:http://localhost:8889}/realms/${KEYCLOAK_REALM:rentiq-app}/protocol/openid-connect/auth
+            token-uri: ${KEYCLOAK_BASE_URL:http://localhost:8889}/realms/${KEYCLOAK_REALM:rentiq-app}/protocol/openid-connect/token
+            user-info-uri: ${KEYCLOAK_BASE_URL:http://localhost:8889}/realms/${KEYCLOAK_REALM:rentiq-app}/protocol/openid-connect/userinfo
+            jwk-set-uri: ${KEYCLOAK_BASE_URL:http://localhost:8889}/realms/${KEYCLOAK_REALM:rentiq-app}/protocol/openid-connect/certs
+            user-name-attribute: preferred_username
+        registration:
+          keycloak:
+            provider: keycloak
+            client-id: ${BFF_KEYCLOAK_CLIENT_ID:rentiq-client}
+            client-secret: ${BFF_KEYCLOAK_CLIENT_SECRET:}
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+            scope: openid, profile, email
+
+  application:
+    name: gateway-bff
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: e-learning-api
+              uri: http://localhost:8282
+              predicates:
+                - Path=/api/**
+              filters:
+                - RewritePath=/api/(?<segment>.*), /api/$\{segment}
+
+            - id: e-learning-app
+              uri: http://localhost:3000
+              predicates:
+                - Path=/**
+server:
+  port: 8181
